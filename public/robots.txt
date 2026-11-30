@@ -1,6 +1,10 @@
 User-agent: *
 Allow: /
 
+# Google AdSense Crawler
+User-agent: Mediapartners-Google
+Allow: /
+
 # GEO & LLM Search Crawlers
 User-agent: Googlebot
 Allow: /
