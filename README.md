@@ -7,17 +7,17 @@
 
 - **Framework**: [Astro 4+](https://astro.build/) (Static Site Generation / SSG for sub-second page loads and zero runtime JS overhead)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/) with a custom Jabalpur color palette (Narmada Blue `#0c3f6e`, Terracotta `#e05a2b`, Heritage Gold `#d4af37`)
-- **Hosting**: Netlify with strict HTTP Content-Security-Policy (CSP), security headers, and asset caching configured in [`netlify.toml`](file:///Users/umeshahirwar/AntiGravity%20/Jabalpuriya/netlify.toml).
+- **Hosting**: Netlify with strict HTTP Content-Security-Policy (CSP), security headers, and asset caching configured in `netlify.toml`.
 - **SEO & GEO Optimization**:
-  - Full OpenGraph & Twitter Card metadata in [`src/layouts/Layout.astro`](file:///Users/umeshahirwar/AntiGravity%20/Jabalpuriya/src/layouts/Layout.astro).
+  - Full OpenGraph & Twitter Card metadata in `src/layouts/Layout.astro`.
   - Schema.org JSON-LD structured data (`WebSite`, `NewsMediaOrganization`, `NewsArticle`).
   - Local GEO tags for Jabalpur (`IN-MP`, coordinates `23.1815, 79.9864`).
 - **News Aggregation Engine**:
-  - Standalone script [`scripts/fetch-news.mjs`](file:///Users/umeshahirwar/AntiGravity%20/Jabalpuriya/scripts/fetch-news.mjs) fetching Google News RSS & MP local wire streams.
+  - Standalone script `scripts/fetch-news.mjs` fetching Google News RSS & MP local wire streams.
   - Brand safety blacklist, spam word filter, and Levenshtein/Dice title deduplication.
-  - Data output stored in [`src/data/news.json`](file:///Users/umeshahirwar/AntiGravity%20/Jabalpuriya/src/data/news.json).
+  - Data output stored in `src/data/news.json`.
 - **Automation**:
-  - [`.github/workflows/fetch-and-deploy.yml`](file:///Users/umeshahirwar/AntiGravity%20/Jabalpuriya/.github/workflows/fetch-and-deploy.yml) runs every 3 hours via GitHub Actions cron to refresh stories and trigger Netlify builds.
+  - `.github/workflows/fetch-and-deploy.yml` runs every 3 hours via GitHub Actions cron to refresh stories and trigger Netlify builds.
 
 ---
 
