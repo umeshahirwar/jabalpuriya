@@ -2,6 +2,9 @@
 import Layout from '../layouts/Layout.astro';
 import AdSenseBanner from '../components/AdSenseBanner.astro';
 import marketsData from '../data/markets.json';
+import { getOptimizedImageUrl, buildImgOnError } from '../utils/image';
+
+const BUSINESS_FALLBACK = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3';
 
 const formatIN = (num: number | null | undefined) => {
   if (typeof num !== 'number' || Number.isNaN(num)) return '—';
@@ -375,7 +378,28 @@ const breadcrumbSchema = {
               data-biz-category={item.category}
               class="biz-news-card flex flex-col justify-between p-5 rounded-3xl bg-white dark:bg-[#0c1c33] border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all space-y-4"
             >
-              <div class="space-y-2.5">
+              <div class="space-y-3">
+                {item.imageUrl && (
+                  <a
+                    href={articleUrl}
+                    target={isInternal ? undefined : "_blank"}
+                    rel={isInternal ? undefined : "noopener noreferrer"}
+                    class="block relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-slate-900"
+                  >
+                    <img
+                      src={getOptimizedImageUrl(item.imageUrl, 480, 270)}
+                      data-raw-src={item.imageUrl}
+                      alt={item.title}
+                      loading="lazy"
+                      decoding="async"
+                      width="480"
+                      height="270"
+                      class="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                      onerror={buildImgOnError(480, BUSINESS_FALLBACK)}
+                    />
+                  </a>
+                )}
+
                 <div class="flex items-center justify-between gap-2 text-[11px]">
                   <span class="px-2.5 py-0.5 rounded-full font-black bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                     {item.category}

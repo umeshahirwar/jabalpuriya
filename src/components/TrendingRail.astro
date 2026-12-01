@@ -1,4 +1,6 @@
 ---
+import { getOptimizedImageUrl, buildImgOnError } from '../utils/image';
+
 export interface Props {
   articles: Array<{
     id: string;
@@ -80,11 +82,15 @@ function formatTime(dateStr: string) {
           {story.imageUrl && (
             <div class="flex-shrink-0 w-14 h-14 rounded-xl overflow-hidden bg-slate-900 shadow-sm border border-slate-200 dark:border-slate-800">
               <img 
-                src={story.imageUrl} 
+                src={getOptimizedImageUrl(story.imageUrl, 160, 160)} 
+                data-raw-src={story.imageUrl}
                 alt="" 
                 loading="lazy"
+                decoding="async"
+                width="56"
+                height="56"
                 class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1545459720-aac8509eb02c?auto=format&fit=crop&w=150&q=80';"
+                onerror={buildImgOnError(160)}
               />
             </div>
           )}

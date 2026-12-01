@@ -1,4 +1,6 @@
 ---
+import { getOptimizedImageUrl, buildImgOnError } from '../utils/image';
+
 export interface Props {
   id: string;
   title: string;
@@ -59,6 +61,9 @@ const categoryBadgeConfig: Record<string, { bg: string; text: string; border: st
 const badge = categoryBadgeConfig[category] || { bg: 'bg-slate-700 text-white', text: 'text-slate-300', border: 'border-slate-600', icon: '📰' };
 
 const articleHref = slug ? `/news/${slug}/` : (sourceUrl || `#${id}`);
+const imgWidth = isFeatured ? 720 : 560;
+const optimizedImg = getOptimizedImageUrl(imageUrl, imgWidth);
+const imgOnError = buildImgOnError(imgWidth);
 
 const whatsappShareText = encodeURIComponent(`⚡ जबलपुर समाचार: ${title}\n\nविस्तार से पढ़िए जबलपुरिया पर:\nhttps://jabalpuriya.com/news/${slug || id}/`);
 const whatsappUrl = `https://api.whatsapp.com/send?text=${whatsappShareText}`;
@@ -72,14 +77,15 @@ const whatsappUrl = `https://api.whatsapp.com/send?text=${whatsappShareText}`;
   <!-- Card Thumbnail with Aspect Ratio Box (Zero CLS) -->
   <a href={articleHref} class={`relative overflow-hidden bg-slate-900 block ${isFeatured ? 'md:w-1/2 aspect-video md:aspect-auto' : 'aspect-[16/9] w-full'}`}>
     <img
-      src={imageUrl}
+      src={optimizedImg}
+      data-raw-src={imageUrl}
       alt={title}
       loading="lazy"
       decoding="async"
-      width="800"
-      height="450"
+      width="640"
+      height="360"
       class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-      onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1545459720-aac8509eb02c?auto=format&fit=crop&w=800&q=80';"
+      onerror={imgOnError}
     />
     
     <!-- Vivid Image Gradient Overlay -->

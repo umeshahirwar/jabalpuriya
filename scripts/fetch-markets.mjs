@@ -15,6 +15,7 @@
 import { writeFileSync, readFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { extractRssImage, enrichArticlesWithSourceImages } from './image-extractor.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -53,19 +54,7 @@ export function generateSlug(title, existingSlugs = new Set()) {
 }
 
 function extractBusinessImageUrl(itemXml, index) {
-  const mediaContent = itemXml.match(/<media:content[^>]+url=["']([^"']+)["']/i);
-  if (mediaContent && mediaContent[1] && mediaContent[1].startsWith('http')) return mediaContent[1];
-
-  const enclosure = itemXml.match(/<enclosure[^>]+url=["']([^"']+)["']/i);
-  if (enclosure && enclosure[1] && enclosure[1].startsWith('http') && !enclosure[1].includes('.mp3')) return enclosure[1];
-
-  const mediaThumbnail = itemXml.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i);
-  if (mediaThumbnail && mediaThumbnail[1] && mediaThumbnail[1].startsWith('http')) return mediaThumbnail[1];
-
-  const imgSrc = itemXml.match(/<img[^>]+src=["']([^"']+)["']/i);
-  if (imgSrc && imgSrc[1] && imgSrc[1].startsWith('http')) return imgSrc[1];
-
-  return CURATED_BUSINESS_IMAGES[index % CURATED_BUSINESS_IMAGES.length];
+  return extractRssImage(itemXml) || CURATED_BUSINESS_IMAGES[index % CURATED_BUSINESS_IMAGES.length];
 }
 
 const MARKET_INDICES = [
@@ -348,6 +337,13 @@ export async function fetchMarketsData(externalExistingSlugs = new Set()) {
   dedupedNews.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 
   const finalNews = dedupedNews.length > 0 ? dedupedNews.slice(0, 24) : (existing.news || []);
+
+  // Resolve Google News wrapper links & extract og:image for any stories lacking an RSS image
+  await enrichArticlesWithSourceImages(finalNews, {
+    concurrency: 6,
+    maxItems: 24,
+    label: 'Markets'
+  });
 
   const payload = {
     lastUpdated: new Date().toISOString(),

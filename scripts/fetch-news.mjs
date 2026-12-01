@@ -15,6 +15,7 @@ import { writeFileSync, readFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { fetchMarketsData } from './fetch-markets.mjs';
+import { extractRssImage, enrichArticlesWithSourceImages } from './image-extractor.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -305,33 +306,12 @@ function isBrandSafe(item) {
   return true;
 }
 
-// Extract image from RSS item XML
+// Extract image from RSS item XML (with HTML-unescaped tag support)
 function extractImageUrl(itemXml, category, index) {
-  // 1. Check media:content
-  const mediaContent = itemXml.match(/<media:content[^>]+url=["']([^"']+)["']/i);
-  if (mediaContent && mediaContent[1] && mediaContent[1].startsWith('http')) {
-    return mediaContent[1];
-  }
+  const rssImage = extractRssImage(itemXml);
+  if (rssImage) return rssImage;
 
-  // 2. Check enclosure url
-  const enclosure = itemXml.match(/<enclosure[^>]+url=["']([^"']+)["']/i);
-  if (enclosure && enclosure[1] && enclosure[1].startsWith('http') && !enclosure[1].includes('.mp3')) {
-    return enclosure[1];
-  }
-
-  // 3. Check media:thumbnail
-  const mediaThumbnail = itemXml.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i);
-  if (mediaThumbnail && mediaThumbnail[1] && mediaThumbnail[1].startsWith('http')) {
-    return mediaThumbnail[1];
-  }
-
-  // 4. Check img src in description / CDATA
-  const imgSrc = itemXml.match(/<img[^>]+src=["']([^"']+)["']/i);
-  if (imgSrc && imgSrc[1] && imgSrc[1].startsWith('http')) {
-    return imgSrc[1];
-  }
-
-  // 5. High-resolution thematic photography rotation
+  // High-resolution thematic photography fallback
   const pool = CURATED_JABALPUR_IMAGES[category] || CURATED_JABALPUR_IMAGES['Local News'];
   return pool[index % pool.length];
 }
@@ -584,6 +564,14 @@ async function fetchAndNormalizeNews() {
     .sort((a, b) => b.score - a.score);
 
   const topHappyStory = happyRanked[0]?.article || localCandidates[0] || combinedAll[0];
+
+  // Ensure featured & top happy stories are enriched first, then newest 50 stories
+  const priorityStories = happyRanked.slice(0, 8).map(x => x.article);
+  await enrichArticlesWithSourceImages([...priorityStories, ...combinedAll], {
+    concurrency: 6,
+    maxItems: 55,
+    label: 'Jabalpur News'
+  });
 
   if (combinedAll.length > 0) {
     combinedAll.forEach((art) => {

@@ -1,5 +1,8 @@
 ---
 import newsData from '../data/news.json';
+import { getOptimizedImageUrl, buildImgOnError } from '../utils/image';
+
+const BUSINESS_FALLBACK = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3';
 
 const marketArticles = newsData.articles
   .filter(a => ['Stock Market', 'हिंदी बिजनेस', 'India Business', 'Business & Jobs'].includes(a.category))
@@ -50,11 +53,15 @@ function formatPublishedDate(dateStr: string) {
       >
         <div class="relative aspect-[16/9] w-full overflow-hidden bg-slate-950">
           <img 
-            src={article.imageUrl} 
+            src={getOptimizedImageUrl(article.imageUrl, 480, 270)} 
+            data-raw-src={article.imageUrl}
             alt={article.title}
             loading="lazy"
+            decoding="async"
+            width="480"
+            height="270"
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
-            onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=800&q=80';"
+            onerror={buildImgOnError(480, BUSINESS_FALLBACK)}
           />
           <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
           

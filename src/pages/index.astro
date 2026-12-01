@@ -11,6 +11,7 @@ import CommunitySpotlight from '../components/CommunitySpotlight.astro';
 import RashifalSection from '../components/RashifalSection.astro';
 import AdSenseBanner from '../components/AdSenseBanner.astro';
 import newsData from '../data/news.json';
+import { getOptimizedImageUrl, buildImgOnError } from '../utils/image';
 
 // Prohibited & sensitive keywords that must NEVER appear as the top hero story or city highlights
 // (Ensures readers are greeted with inspiring, happy, constructive news first)
@@ -157,10 +158,14 @@ const lastUpdatedFormatted = new Date(newsData.lastUpdated).toLocaleDateString('
           <!-- Large Featured Story Banner -->
           <div class="relative group rounded-3xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl min-h-[420px] sm:min-h-[460px] flex flex-col justify-end p-6 sm:p-10">
             <img
-              src={featuredArticle.imageUrl}
+              src={getOptimizedImageUrl(featuredArticle.imageUrl, 960)}
+              data-raw-src={featuredArticle.imageUrl}
               alt={featuredArticle.title}
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
               class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out opacity-85"
-              onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1545459720-aac8509eb02c?auto=format&fit=crop&w=1200&q=80';"
+              onerror={buildImgOnError(960)}
             />
             <div class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/20"></div>
 
