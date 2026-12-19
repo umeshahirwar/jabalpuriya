@@ -12,7 +12,7 @@ import RashifalSection from '../components/RashifalSection.astro';
 import AdSenseBanner from '../components/AdSenseBanner.astro';
 import newsData from '../data/news.json';
 import { getOptimizedImageUrl, buildImgOnError } from '../utils/image';
-import { LOCAL_NEWS_CATEGORIES, isSensitiveStory, selectTopStories } from '../utils/story-ranking.mjs';
+import { LOCAL_NEWS_CATEGORIES, isSensitiveStory, selectTopStories, selectHomepageWireArticles } from '../utils/story-ranking.mjs';
 
 // Partition local articles
 const localArticles = newsData.articles.filter((a) => LOCAL_NEWS_CATEGORIES.includes(a.category));
@@ -32,8 +32,12 @@ const trendingCandidates = localArticles.filter((a) => !topHighlightIds.has(a.id
 const trendingArticles = (trendingCandidates.length >= 5 ? trendingCandidates : localArticles.filter((a) => !topHighlightIds.has(a.id))).slice(0, 5);
 const trendingIds = new Set(trendingArticles.map((a) => a.id));
 
-// Regular articles for the main news wire feed (no duplicate cards)
-const regularArticles = newsData.articles.filter((a) => !topHighlightIds.has(a.id) && !trendingIds.has(a.id));
+// Regular articles for the main news wire feed (no duplicate cards, capped for fast homepage load)
+const excludedHeroAndRailIds = new Set([...topHighlightIds, ...trendingIds]);
+const regularArticles = selectHomepageWireArticles(newsData.articles, excludedHeroAndRailIds, {
+  totalLimit: 120,
+  minPerCategory: 12
+});
 
 // Extract distinct categories
 const categories = [

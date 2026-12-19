@@ -123,3 +123,52 @@ export function selectTopStories(articles, { count = 5, referenceTime = Date.now
   const fallback = localArticles.filter((a) => !pickedIds.has(a.id));
   return [...ordered, ...fallback].slice(0, count);
 }
+
+const HOMEPAGE_FILTER_BUCKETS = [
+  ['Local News'],
+  ['Smart City & Infra'],
+  ['Culture & Tourism'],
+  ['Education & Tech'],
+  ['Environment & City'],
+  ['Stock Market', 'हिंदी बिजनेस', 'India Business'],
+  ['Business & Jobs']
+];
+
+/**
+ * Select a bounded, fast-loading set of homepage wire articles while ensuring
+ * every category filter tab has fresh stories available.
+ */
+export function selectHomepageWireArticles(
+  articles,
+  excludeIds = new Set(),
+  { totalLimit = 120, minPerCategory = 12 } = {}
+) {
+  const candidates = articles.filter((a) => !excludeIds.has(a.id));
+  const selected = [];
+  const selectedIds = new Set();
+
+  // 1. Guarantee minimum representation for each homepage filter bucket
+  for (const bucketCats of HOMEPAGE_FILTER_BUCKETS) {
+    let taken = 0;
+    for (const art of candidates) {
+      if (taken >= minPerCategory) break;
+      if (!selectedIds.has(art.id) && bucketCats.includes(art.category)) {
+        selected.push(art);
+        selectedIds.add(art.id);
+        taken++;
+      }
+    }
+  }
+
+  // 2. Fill remaining slots up to totalLimit with the freshest stories overall
+  for (const art of candidates) {
+    if (selected.length >= totalLimit) break;
+    if (!selectedIds.has(art.id)) {
+      selected.push(art);
+      selectedIds.add(art.id);
+    }
+  }
+
+  selected.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+  return selected;
+}
