@@ -3,11 +3,55 @@ import Layout from '../layouts/Layout.astro';
 import AdSenseBanner from '../components/AdSenseBanner.astro';
 import bhaktiData from '../data/bhakti.json';
 
-const today = bhaktiData.todaySnapshot;
+const MONTHS_HI = [
+  'जनवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून',
+  'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'
+];
+
+const istDateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+const [istYearStr, istMonthStr, istDayStr] = istDateStr.split('-');
+const istYear = Number(istYearStr);
+const istMonthIndex0 = Number(istMonthStr) - 1;
+const istDayNum = Number(istDayStr);
+
+const allMonths = bhaktiData.months || [];
+const allDays = allMonths.flatMap((m) => m.days || []);
+const buildTodayRecord = allDays.find((d) => d.date === istDateStr) || null;
+const today = buildTodayRecord
+  ? {
+      date: buildTodayRecord.date,
+      weekday: buildTodayRecord.weekday,
+      tithi: buildTodayRecord.festival
+        ? `${buildTodayRecord.tithi} (${buildTodayRecord.festival.split('/')[0].trim()})`
+        : buildTodayRecord.tithi,
+      hinduMonth: `${buildTodayRecord.hinduMonth} मास`,
+      nakshatra: buildTodayRecord.nakshatra,
+      yoga: buildTodayRecord.yoga,
+      karana: buildTodayRecord.karana,
+      sunrise: buildTodayRecord.sunrise,
+      sunset: buildTodayRecord.sunset,
+      moonrise: buildTodayRecord.moonrise,
+      rahukaal: `${buildTodayRecord.rahuKaal.split(' (')[0]} (अशुभ समय)`,
+      abhijitMuhurat: `${buildTodayRecord.abhijitMuhurat} (अत्यंत शुभ समय)`,
+      brahmaMuhurat: buildTodayRecord.brahmaMuhurat,
+      vratName: buildTodayRecord.festival || (buildTodayRecord.isVrat ? `${buildTodayRecord.tithi} व्रत` : 'नित्य नर्मदा व देव पूजन'),
+      foodAdvisory: buildTodayRecord.foodRule,
+      fastingDetail:
+        buildTodayRecord.snanSignificance ||
+        'मां नर्मदा स्मरण, प्रातः सूर्य अर्घ्य एवं सात्विक दिनचर्या का पालन करें।',
+      tomorrowBigEvent: bhaktiData.todaySnapshot.tomorrowBigEvent
+    }
+  : bhaktiData.todaySnapshot;
+
+const todayFormattedHindi = `${istDayNum} ${MONTHS_HI[istMonthIndex0]} ${istYear}`;
+const buildVikramSamvat = istYear >= 2027 && istMonthIndex0 >= 3 ? 2084 : 2083;
+const defaultCalYear = allMonths.some((m) => m.year === istYear) ? istYear : 2026;
+
 const heritage = bhaktiData.meta.heritage;
-const festivals = bhaktiData.majorFestivals2026;
-const muhurat = bhaktiData.muhuratGuide;
-const monthsJson = JSON.stringify(bhaktiData.months);
+const festivals2026 = bhaktiData.majorFestivals2026 || [];
+const festivals2027 = bhaktiData.majorFestivals2027 || [];
+const muhurat2026 = bhaktiData.muhuratGuide;
+const muhurat2027 = bhaktiData.muhuratGuide2027;
 
 const faqs = [
   {
@@ -16,19 +60,19 @@ const faqs = [
   },
   {
     q: "आज कौन सा व्रत अथवा त्योहार है और भोजन के क्या नियम हैं?",
-    a: `आज ${today.tithi} (${today.vratName}) है। शास्त्रों के अनुसार आज के दिन का आहार नियम: "${today.foodAdvisory}"। ${today.fastingDetail}`
+    a: `आज (${todayFormattedHindi}) ${today.tithi} (${today.vratName}) है। शास्त्रों के अनुसार आज के दिन का आहार नियम: "${today.foodAdvisory}"। ${today.fastingDetail}`
   },
   {
-    q: "वर्ष 2026 में विवाह के लिए कौन से महीने शुभ हैं और चातुर्मास कब है?",
-    a: "वर्ष 2026 में 20 जुलाई (देवशयनी एकादशी) से 20 नवंबर (देवउठनी एकादशी) तक चातुर्मास रहेगा, जिसके दौरान विवाह आदि मांगलिक कार्य पूर्णतः वर्जित रहते हैं। विवाह के शुभ लग्न जनवरी, फरवरी, अप्रैल, मई, जून तथा 21 नवंबर (तुलसी विवाह) के बाद दिसंबर में उपलब्ध हैं।"
+    q: "वर्ष 2026 और 2027 में विवाह के लिए कौन से महीने शुभ हैं और चातुर्मास कब है?",
+    a: "वर्ष 2026 में चातुर्मास 20 जुलाई से 20 नवंबर तक रहा, वहीं वर्ष 2027 में 14 जुलाई (देवशयनी एकादशी) से 10 नवंबर (देवउठनी एकादशी) तक चातुर्मास रहेगा। वर्ष 2027 में जनवरी से 12 जुलाई तक और 10 नवंबर से 14 दिसंबर तक 85 से अधिक उत्तम विवाह मुहूर्त उपलब्ध हैं।"
   },
   {
-    q: "संस्कारधानी जबलपुर में कार्तिक पूर्णिमा (देव दिवाली) पर नर्मदा तटों पर क्या आयोजन होते हैं?",
-    a: "कार्तिक पूर्णिमा जबलपुर का विशालतम धार्मिक महापर्व है। इस दिन ग्वारीघाट, भेड़ाघाट, तिलवाराघाट, जिलहरीघाट एवं ललपुर में लाखों श्रद्धालु मां नर्मदा में आस्था की डुबकी लगाते हैं और शाम को 5 लाख से अधिक दीपदान व भव्य महाआरती का आयोजन होता है।"
+    q: "वर्ष 2027 के प्रमुख हिंदू त्योहार (महाशिवरात्रि, होली, नवरात्रि, दशहरा व दीपावली) किस तारीख को हैं?",
+    a: "वर्ष 2027 में मकर संक्रांति 15 जनवरी, बसंत पंचमी 11 फरवरी, महाशिवरात्रि 6 मार्च, होलिका दहन 21 मार्च (रंगोत्सव होली 22 मार्च), चैत्र नवरात्रि 7 अप्रैल, राम नवमी 15 अप्रैल, रक्षा बंधन 17 अगस्त, जन्माष्टमी 25 अगस्त, गणेश चतुर्थी 4 सितंबर, शारदीय नवरात्रि 30 सितंबर, दशहरा 9 अक्टूबर, धनतेरस 27 अक्टूबर, दीपावली 29 अक्टूबर, छठ पूजा 4 नवंबर और कार्तिक पूर्णिमा 14 नवंबर 2027 को मनाई जाएगी।"
   },
   {
-    q: "नया वाहन, सोना अथवा गृह प्रवेश के लिए सबसे उत्तम अबूझ मुहूर्त कौन सा है?",
-    a: "वैदिक ज्योतिष में अक्षय तृतीया (20 अप्रैल 2026), धनतेरस (06 नवंबर 2026), विजयादशमी (दशहरा) तथा रवि/गुरु पुष्य योग को स्वयं-सिद्ध अबूझ मुहूर्त माना गया है। इन दिनों बिना पंचांग शुद्धि के भी नवीन संपत्ति व वाहन क्रय किए जा सकते हैं।"
+    q: "नया वाहन, सोना अथवा गृह प्रवेश के लिए वर्ष 2027 में सबसे उत्तम अबूझ मुहूर्त कौन से हैं?",
+    a: "वैदिक ज्योतिष में वर्ष 2027 के अंतर्गत बसंत पंचमी (11 फरवरी), गुड़ी पड़वा (7 अप्रैल), अक्षय तृतीया (9 मई), विजयादशमी (9 अक्टूबर) एवं धनतेरस (27 अक्टूबर 2027) को स्वयंसिद्ध अबूझ मुहूर्त माना गया है।"
   }
 ];
 
@@ -50,25 +94,27 @@ const breadcrumbSchema = {
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "होम", "item": "https://jabalpuriya.com/" },
-    { "@type": "ListItem", "position": 2, "name": "भक्ति व पंचांग", "item": "https://jabalpuriya.com/bhakti/" }
+    { "@type": "ListItem", "position": 2, "name": "भक्ति व पंचांग 2026–2027", "item": "https://jabalpuriya.com/bhakti/" }
   ]
 };
 ---
 
 <Layout
-  title="Bhakti, Panchang & Lala Ramswaroop Calendar 2026 | जबलपुरिया भक्ति व दैनिक पंचांग"
-  description="संस्कारधानी जबलपुर का दैनिक वैदिक पंचांग, लाला रामस्वरूप रामनारायण कैलेंडर 2026, आज की तिथि, शुभ मुहूर्त, राहुकाल, एकादशी व्रत, त्योहार एवं सात्विक आहार नियम।"
+  title="Bhakti, Daily Panchang & Lala Ramswaroop Calendar 2026 & 2027 | जबलपुरिया भक्ति व दैनिक पंचांग"
+  description="संस्कारधानी जबलपुर का लाइव दैनिक वैदिक पंचांग, लाला रामस्वरूप रामनारायण कैलेंडर 2026 व 2027, आज की तिथि, शुभ मुहूर्त, राहुकाल, एकादशी व्रत 2027, त्योहार एवं विवाह मुहूर्त 2027।"
   keywords={[
     "Lala Ramswaroop Calendar 2026",
-    "लाला रामस्वरूप पंचांग जबलपुर",
+    "Lala Ramswaroop Calendar 2027",
+    "Hindu Calendar 2027",
+    "लाला रामस्वरूप पंचांग जबलपुर 2027",
     "Jabalpur Panchang Today",
     "आज की तिथि जबलपुर",
     "आज का शुभ मुहूर्त",
     "राहुकाल जबलपुर",
-    "एकादशी व्रत 2026",
-    "विवाह मुहूर्त 2026",
-    "जबलपुर भक्ति समाचार",
-    "कार्तिक पूर्णिमा ग्वारीघाट",
+    "एकादशी व्रत 2027",
+    "विवाह मुहूर्त 2027",
+    "Diwali 2027 Date",
+    "Holi 2027 Date",
     "नर्मदा महाआरती"
   ]}
 >
@@ -89,14 +135,17 @@ const breadcrumbSchema = {
         <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
           <span>🏛️</span> लाला रामस्वरूप पंचांग परंपरा (1934 से)
         </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+          <span>📅</span> 2026 &amp; 2027 संपूर्ण कैलेंडर
+        </span>
       </div>
 
       <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-tight font-hindi">
-        दैनिक वैदिक पंचांग एवं लाला रामस्वरूप कैलेंडर 2026
+        दैनिक वैदिक पंचांग एवं लाला रामस्वरूप कैलेंडर 2026–2027
       </h1>
       
       <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
-        संस्कारधानी जबलपुर की 90+ वर्षों की ऐतिहासिक धरोहर पर आधारित दैनिक तिथि, शुभ-अशुभ मुहूर्त, उपवास व आहार नियम, प्रमुख त्योहार एवं मांगलिक मुहूर्त।
+        संस्कारधानी जबलपुर की 90+ वर्षों की ऐतिहासिक धरोहर पर आधारित प्रतिदिन अपडेट होने वाली तिथि, शुभ-अशुभ मुहूर्त, उपवास व आहार नियम, वर्ष 2026 व 2027 के प्रमुख त्योहार एवं मांगलिक मुहूर्त।
       </p>
     </header>
 
@@ -107,18 +156,18 @@ const breadcrumbSchema = {
 
       <!-- Top Headline Bar -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-amber-800/80 gap-3">
-        <div class="flex items-center space-x-2.5">
+        <div class="flex items-center space-x-2.5 flex-wrap gap-y-1">
           <span class="px-3 py-1 rounded-lg bg-gradient-to-r from-amber-600 to-orange-500 text-white font-black text-xs uppercase tracking-wider shadow-md">
             ⚡ आज का पंचांग
           </span>
-          <span class="text-sm font-bold text-amber-200 font-hindi">
-            {today.weekday}, 23 नवंबर 2026 | विक्रम संवत {bhaktiData.meta.currentVikramSamvat}
+          <span id="panchang-date-banner" class="text-sm font-bold text-amber-200 font-hindi">
+            {today.weekday}, {todayFormattedHindi} | विक्रम संवत {buildVikramSamvat}
           </span>
         </div>
 
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold text-amber-300 border border-white/10">
           <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          जबलपुर प्रामाणिक सूर्योदय-सूर्यास्त गणना
+          जबलपुर प्रामाणिक सूर्योदय-सूर्यास्त गणना (IST लाइव)
         </div>
       </div>
 
@@ -127,11 +176,11 @@ const breadcrumbSchema = {
         
         <!-- Left: Tithi & Special Day Banner (2 Cols) -->
         <div class="lg:col-span-2 space-y-4">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-500/20 text-amber-300 font-bold text-xs border border-amber-500/30">
+          <div id="panchang-hindu-month" class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-500/20 text-amber-300 font-bold text-xs border border-amber-500/30">
             <span>✨</span> {today.hinduMonth}
           </div>
 
-          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-snug font-hindi">
+          <h2 id="panchang-tithi" class="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-snug font-hindi">
             {today.tithi}
           </h2>
 
@@ -140,14 +189,15 @@ const breadcrumbSchema = {
               <span>⚠️</span> आज का आहार व उपवास नियम:
             </div>
             <p class="text-xs sm:text-sm text-slate-100 font-medium leading-relaxed">
-              <strong class="text-amber-200 font-bold">{today.foodAdvisory}</strong>. {today.fastingDetail}
+              <strong id="panchang-food-advisory" class="text-amber-200 font-bold">{today.foodAdvisory}</strong>।
+              <span id="panchang-fasting-detail">{today.fastingDetail}</span>
             </p>
           </div>
 
-          <!-- Alert for tomorrow's big festival in Jabalpur -->
+          <!-- Alert for upcoming big festival in Jabalpur -->
           <div class="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs sm:text-sm font-bold flex items-center gap-2.5">
             <span class="text-xl">🪔</span>
-            <span>{today.tomorrowBigEvent}</span>
+            <span id="panchang-tomorrow-event">{today.tomorrowBigEvent}</span>
           </div>
         </div>
 
@@ -164,7 +214,7 @@ const breadcrumbSchema = {
                   <span class="font-bold text-emerald-300 block">अभिजीत मुहूर्त (शुभ)</span>
                   <span class="text-[10px] text-slate-400">सभी मांगलिक कार्य हेतु</span>
                 </div>
-                <span class="font-black text-white">{today.abhijitMuhurat}</span>
+                <span id="panchang-abhijit" class="font-black text-white">{today.abhijitMuhurat}</span>
               </div>
 
               <div class="flex items-center justify-between p-2 rounded-xl bg-red-500/10 border border-red-500/20">
@@ -172,7 +222,7 @@ const breadcrumbSchema = {
                   <span class="font-bold text-red-300 block">राहुकाल (वर्जित समय)</span>
                   <span class="text-[10px] text-slate-400">नया कार्य न करें</span>
                 </div>
-                <span class="font-black text-white">{today.rahukaal}</span>
+                <span id="panchang-rahukaal" class="font-black text-white">{today.rahukaal}</span>
               </div>
 
               <div class="flex items-center justify-between p-2 rounded-xl bg-sky-500/10 border border-sky-500/20">
@@ -180,7 +230,7 @@ const breadcrumbSchema = {
                   <span class="font-bold text-sky-300 block">ब्रह्म मुहूर्त</span>
                   <span class="text-[10px] text-slate-400">ईश्वर स्मरण व ध्यान</span>
                 </div>
-                <span class="font-black text-white">{today.brahmaMuhurat}</span>
+                <span id="panchang-brahma" class="font-black text-white">{today.brahmaMuhurat}</span>
               </div>
             </div>
           </div>
@@ -189,15 +239,15 @@ const breadcrumbSchema = {
           <div class="grid grid-cols-3 gap-2 text-center pt-2 border-t border-white/10 text-[11px]">
             <div class="bg-white/5 p-2 rounded-lg">
               <span class="block text-slate-400 text-[10px]">सूर्योदय</span>
-              <span class="font-black text-amber-300">{today.sunrise}</span>
+              <span id="panchang-sunrise" class="font-black text-amber-300">{today.sunrise}</span>
             </div>
             <div class="bg-white/5 p-2 rounded-lg">
               <span class="block text-slate-400 text-[10px]">सूर्यास्त</span>
-              <span class="font-black text-orange-300">{today.sunset}</span>
+              <span id="panchang-sunset" class="font-black text-orange-300">{today.sunset}</span>
             </div>
             <div class="bg-white/5 p-2 rounded-lg">
               <span class="block text-slate-400 text-[10px]">चंद्रोदय</span>
-              <span class="font-black text-sky-300">{today.moonrise}</span>
+              <span id="panchang-moonrise" class="font-black text-sky-300">{today.moonrise}</span>
             </div>
           </div>
         </div>
@@ -208,15 +258,15 @@ const breadcrumbSchema = {
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 text-xs">
         <div class="bg-white/5 p-3 rounded-xl border border-white/10">
           <span class="text-[10px] text-slate-400 block">नक्षत्र</span>
-          <span class="font-bold text-white text-sm">{today.nakshatra}</span>
+          <span id="panchang-nakshatra" class="font-bold text-white text-sm">{today.nakshatra}</span>
         </div>
         <div class="bg-white/5 p-3 rounded-xl border border-white/10">
           <span class="text-[10px] text-slate-400 block">योग</span>
-          <span class="font-bold text-white text-sm">{today.yoga}</span>
+          <span id="panchang-yoga" class="font-bold text-white text-sm">{today.yoga}</span>
         </div>
         <div class="bg-white/5 p-3 rounded-xl border border-white/10">
           <span class="text-[10px] text-slate-400 block">करण</span>
-          <span class="font-bold text-white text-sm">{today.karana}</span>
+          <span id="panchang-karana" class="font-bold text-white text-sm">{today.karana}</span>
         </div>
         <div class="bg-white/5 p-3 rounded-xl border border-white/10">
           <span class="text-[10px] text-slate-400 block">संस्कारधानी तीर्थ</span>
@@ -225,34 +275,61 @@ const breadcrumbSchema = {
       </div>
     </section>
 
-    <!-- SECTION 2: INTERACTIVE CALENDAR VIEW (लाला रामस्वरूप कैलेंडर 2026) -->
+    <!-- SECTION 2: INTERACTIVE CALENDAR VIEW (लाला रामस्वरूप कैलेंडर 2026 व 2027) -->
     <section class="bg-white dark:bg-[#0c1c33] rounded-3xl p-6 sm:p-8 border border-slate-200/90 dark:border-slate-800 shadow-lg space-y-6">
       
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
-            <span>📅</span> संपूर्ण वर्ष 2026
+            <span>📅</span> संपूर्ण वर्ष 2026 &amp; 2027
           </div>
           <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-1.5 font-hindi">
-            इंटरैक्टिव लाला रामस्वरूप कैलेंडर व्यू
+            इंटरैक्टिव लाला रामस्वरूप कैलेंडर व्यू (2026–2027)
           </h2>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-            माह का चयन करें और किसी भी तारीख पर क्लिक करके उस दिन की तिथि, व्रत एवं भोजन-उपवास नियम देखें।
+            वर्ष और माह का चयन करें तथा किसी भी तारीख पर क्लिक करके उस दिन की तिथि, नक्षत्र, व्रत एवं भोजन-उपवास नियम देखें।
           </p>
         </div>
 
-        <!-- Month Navigation Selector Dropdown / Buttons -->
-        <div class="flex items-center gap-2 flex-wrap">
-          <label for="month-select" class="text-xs font-bold text-slate-600 dark:text-slate-300">माह चुनें:</label>
+        <!-- Year Switcher + Month Selector -->
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <div class="inline-flex rounded-2xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700" role="group" aria-label="Calendar Year Selector">
+            <button
+              type="button"
+              data-cal-year="2026"
+              class={`cal-year-btn px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                defaultCalYear === 2026
+                  ? 'bg-amber-500 text-white shadow-sm'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-amber-600'
+              }`}
+            >
+              2026
+            </button>
+            <button
+              type="button"
+              data-cal-year="2027"
+              class={`cal-year-btn px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                defaultCalYear === 2027
+                  ? 'bg-amber-500 text-white shadow-sm'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-amber-600'
+              }`}
+            >
+              2027 ✨
+            </button>
+          </div>
+
+          <label for="month-select" class="text-xs font-bold text-slate-600 dark:text-slate-300">माह:</label>
           <select 
             id="month-select"
             class="px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer shadow-sm"
           >
-            {bhaktiData.months.map((m) => (
-              <option value={m.monthIndex} selected={m.monthIndex === 10}>
-                {m.hindiName} ({m.hinduMonth})
-              </option>
-            ))}
+            {allMonths
+              .filter((m) => (m.year || 2026) === defaultCalYear)
+              .map((m) => (
+                <option value={m.monthIndex} selected={m.monthIndex === istMonthIndex0}>
+                  {m.hindiName} ({m.hinduMonth})
+                </option>
+              ))}
           </select>
         </div>
       </div>
@@ -261,10 +338,10 @@ const breadcrumbSchema = {
       <div class="flex flex-col sm:flex-row sm:items-center justify-between bg-amber-500/10 dark:bg-amber-950/40 p-4 rounded-2xl border border-amber-500/20 text-xs font-bold gap-2">
         <div class="flex items-center gap-2 text-amber-900 dark:text-amber-200">
           <span class="text-base">🚩</span>
-          <span class="text-sm font-black" id="active-month-title">नवंबर 2026 (कार्तिक - मार्गशीर्ष)</span>
+          <span class="text-sm font-black" id="active-month-title">{MONTHS_HI[istMonthIndex0]} {defaultCalYear}</span>
         </div>
         <div class="text-slate-600 dark:text-slate-400">
-          विक्रम संवत: <span class="font-extrabold text-amber-700 dark:text-amber-400">2082 - 2083 (कालयुक्त)</span>
+          विक्रम संवत: <span id="active-vikram-samvat" class="font-extrabold text-amber-700 dark:text-amber-400">{buildVikramSamvat}</span>
         </div>
       </div>
 
@@ -320,24 +397,27 @@ const breadcrumbSchema = {
               </h3>
             </div>
             <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300" id="inspector-badge">
-              चयनित दिन
+              आज का दिन
             </span>
           </div>
 
           <div class="space-y-3">
             <div>
               <span class="text-2xl font-black text-slate-900 dark:text-white block font-hindi" id="inspector-date-str">
-                23 नवंबर 2026
+                {todayFormattedHindi}
               </span>
               <span class="text-xs font-bold text-amber-700 dark:text-amber-400 block" id="inspector-weekday-tithi">
-                सोमवार | शुक्ल पक्ष चतुर्दशी (बैकुंठ चतुर्दशी)
+                {today.weekday} | {today.tithi}
+              </span>
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mt-0.5" id="inspector-nakshatra">
+                {today.nakshatra} • {today.yoga}
               </span>
             </div>
 
             <!-- Festival Tag if present -->
-            <div id="inspector-festival-container" class="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs font-bold space-y-1">
+            <div id="inspector-festival-container" class={`p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs font-bold space-y-1 ${buildTodayRecord?.festival ? '' : 'hidden'}`}>
               <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 block">पर्व / त्योहार:</span>
-              <span class="text-sm font-black" id="inspector-festival-name">बैकुंठ चतुर्दशी (कार्तिक स्नान)</span>
+              <span class="text-sm font-black" id="inspector-festival-name">{buildTodayRecord?.festival || ''}</span>
             </div>
 
             <!-- Food & Fasting Advisory -->
@@ -346,7 +426,7 @@ const breadcrumbSchema = {
                 <span>⚠️</span> भोजन व उपवास नियम:
               </div>
               <p class="text-xs text-slate-700 dark:text-slate-300 font-bold leading-relaxed" id="inspector-food-rule">
-                सात्विक आहार (मांसाहार, मदिरा एवं तामसिक भोजन पूर्णतः वर्जित)
+                {today.foodAdvisory}
               </p>
             </div>
 
@@ -354,18 +434,18 @@ const breadcrumbSchema = {
             <div class="space-y-2 text-xs pt-1">
               <div class="flex items-center justify-between p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40">
                 <span class="font-bold text-emerald-800 dark:text-emerald-300">अभिजीत मुहूर्त</span>
-                <span class="font-black text-slate-800 dark:text-slate-200" id="inspector-abhijit">11:46 AM - 12:31 PM</span>
+                <span class="font-black text-slate-800 dark:text-slate-200" id="inspector-abhijit">{today.abhijitMuhurat.split(' (')[0]}</span>
               </div>
               <div class="flex items-center justify-between p-2 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40">
                 <span class="font-bold text-red-800 dark:text-red-300">राहुकाल (अशुभ)</span>
-                <span class="font-black text-slate-800 dark:text-slate-200" id="inspector-rahu">07:30 AM - 09:00 AM</span>
+                <span class="font-black text-slate-800 dark:text-slate-200" id="inspector-rahu">{today.rahukaal.split(' (')[0]}</span>
               </div>
             </div>
 
             <!-- Snan / Narmada info -->
             <div class="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/40 text-[11px] text-sky-900 dark:text-sky-200 font-semibold">
               <span class="font-bold block">🌊 नर्मदा दर्शन व पुण्य:</span>
-              <span id="inspector-snan">ग्वारीघाट एवं भेड़ाघाट में दीपदान व सांध्य महाआरती</span>
+              <span id="inspector-snan">{buildTodayRecord?.snanSignificance || 'मां नर्मदा दर्शन व ग्वारीघाट सांध्य महाआरती'}</span>
             </div>
           </div>
         </div>
@@ -374,30 +454,45 @@ const breadcrumbSchema = {
 
     </section>
 
-    <!-- SECTION 3: MAJOR HINDU FESTIVALS & VRATS 2026 -->
+    <!-- SECTION 3: MAJOR HINDU FESTIVALS & VRATS 2026 & 2027 -->
     <section class="bg-white dark:bg-[#0c1c33] rounded-3xl p-6 sm:p-8 border border-slate-200/90 dark:border-slate-800 shadow-md space-y-6">
       
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div>
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/20">
-            <span>🚩</span> वर्ष 2026 संपूर्ण तालिका
+            <span>🚩</span> वर्ष 2026 व 2027 संपूर्ण तालिका
           </div>
           <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-1.5 font-hindi">
-            वर्ष 2026 के प्रमुख हिंदू त्योहार एवं व्रत
+            प्रमुख हिंदू त्योहार एवं व्रत कैलेंडर (2026–2027)
           </h2>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-            दीपावली, होली, नवरात्रि, महाशिवरात्रि, जन्माष्टमी, करवा चौथ एवं प्रमुख एकादशी व्रतों की प्रामाणिक तिथियां
+            दीपावली, होली, नवरात्रि, महाशिवरात्रि, जन्माष्टमी, छठ पूजा, करवा चौथ एवं प्रमुख एकादशी व्रतों की प्रामाणिक तिथियां
           </p>
         </div>
 
-        <!-- Filter Search Box -->
-        <div class="flex-shrink-0 w-full sm:w-64">
-          <input 
-            type="text" 
-            id="festival-search" 
-            placeholder="त्योहार खोजें (उदा: दिवाली, होली, एकादशी)..." 
-            class="w-full px-3.5 py-2 rounded-2xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
-          />
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <!-- Year Filter Pills -->
+          <div class="inline-flex rounded-2xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 self-start sm:self-auto" role="group" aria-label="Festival Year Filter">
+            <button type="button" data-fest-year-btn="2027" class="fest-year-btn px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-500 text-white shadow-sm cursor-pointer transition-all">
+              2027 (नया)
+            </button>
+            <button type="button" data-fest-year-btn="2026" class="fest-year-btn px-3.5 py-1.5 rounded-xl text-xs font-black text-slate-700 dark:text-slate-300 cursor-pointer transition-all">
+              2026
+            </button>
+            <button type="button" data-fest-year-btn="all" class="fest-year-btn px-3.5 py-1.5 rounded-xl text-xs font-black text-slate-700 dark:text-slate-300 cursor-pointer transition-all">
+              सभी
+            </button>
+          </div>
+
+          <!-- Filter Search Box -->
+          <div class="flex-shrink-0 w-full sm:w-64">
+            <input 
+              type="text" 
+              id="festival-search" 
+              placeholder="त्योहार खोजें (उदा: दिवाली, होली, एकादशी)..." 
+              class="w-full px-3.5 py-2 rounded-2xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
         </div>
       </div>
 
@@ -413,8 +508,27 @@ const breadcrumbSchema = {
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">
-            {festivals.map((fest) => (
-              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors festival-row">
+            {festivals2027.map((fest) => (
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors festival-row" data-fest-year="2027">
+                <td class="py-3 px-4 whitespace-nowrap font-bold text-slate-900 dark:text-white">
+                  <span>{fest.date}</span>
+                  <span class="block text-[10px] text-slate-400 font-normal">({fest.day})</span>
+                </td>
+                <td class="py-3 px-4 font-black text-amber-800 dark:text-amber-300 font-hindi text-sm">
+                  {fest.name}
+                </td>
+                <td class="py-3 px-4 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20">
+                    {fest.vratType}
+                  </span>
+                </td>
+                <td class="py-3 px-4 text-slate-600 dark:text-slate-300 leading-relaxed max-w-md">
+                  {fest.significance}
+                </td>
+              </tr>
+            ))}
+            {festivals2026.map((fest) => (
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors festival-row" data-fest-year="2026">
                 <td class="py-3 px-4 whitespace-nowrap font-bold text-slate-900 dark:text-white">
                   <span>{fest.date}</span>
                   <span class="block text-[10px] text-slate-400 font-normal">({fest.day})</span>
@@ -438,36 +552,47 @@ const breadcrumbSchema = {
 
     </section>
 
-    <!-- SECTION 4: SHUBH MUHURAT GUIDE FOR INDIAN FAMILIES -->
+    <!-- SECTION 4: SHUBH MUHURAT GUIDE FOR INDIAN FAMILIES (2026 & 2027) -->
     <section class="bg-white dark:bg-[#0c1c33] rounded-3xl p-6 sm:p-8 border border-slate-200/90 dark:border-slate-800 shadow-md space-y-6">
       
-      <div class="pb-4 border-b border-slate-100 dark:border-slate-800">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-          <span>💍</span> मांगलिक कार्य मार्गदर्शिका 2026
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+            <span>💍</span> मांगलिक कार्य मार्गदर्शिका 2026–2027
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-1.5 font-hindi">
+            भारतीय परिवारों के लिए शुभ मुहूर्त (विवाह, गृह प्रवेश व वाहन)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+            सनातन परंपरा में नया घर खरीदने, गृह प्रवेश, शादी-ब्याह व वाहन लेने के लिए वर्ष 2026 व 2027 के प्रामाणिक मुहूर्त सूत्र।
+          </p>
         </div>
-        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-1.5 font-hindi">
-          भारतीय परिवारों के लिए शुभ मुहूर्त (विवाह, गृह प्रवेश व वाहन)
-        </h2>
-        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-          सनातन परंपरा में नया घर खरीदने, गृह प्रवेश, शादी-ब्याह व वाहन लेने के लिए प्रामाणिक मुहूर्त सूत्र।
-        </p>
+
+        <div class="inline-flex rounded-2xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 self-start md:self-auto" role="group" aria-label="Muhurat Year Switcher">
+          <button type="button" data-muhurat-year-btn="2027" class="muhurat-year-btn px-4 py-1.5 rounded-xl text-xs font-black bg-emerald-600 text-white shadow-sm cursor-pointer transition-all">
+            वर्ष 2027 ✨
+          </button>
+          <button type="button" data-muhurat-year-btn="2026" class="muhurat-year-btn px-4 py-1.5 rounded-xl text-xs font-black text-slate-700 dark:text-slate-300 cursor-pointer transition-all">
+            वर्ष 2026
+          </button>
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        <!-- Card 1: Vivah Muhurat -->
+      <!-- 2027 Muhurat Grid -->
+      <div id="muhurat-grid-2027" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Card 1: Vivah Muhurat 2027 -->
         <div class="bg-gradient-to-b from-amber-500/5 to-transparent rounded-2xl p-5 border border-amber-500/20 space-y-3.5">
           <div class="flex items-center gap-2.5 text-amber-900 dark:text-amber-200">
             <span class="text-2xl">💍</span>
-            <h3 class="text-base font-black font-hindi">विवाह शुभ मुहूर्त 2026</h3>
+            <h3 class="text-base font-black font-hindi">विवाह शुभ मुहूर्त 2027</h3>
           </div>
           
           <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-            {muhurat.vivah.note}
+            {muhurat2027.vivah.note}
           </p>
 
           <div class="space-y-2.5 pt-2 text-xs border-t border-amber-500/20">
-            {muhurat.vivah.auspiciousMonths.map((m) => (
+            {muhurat2027.vivah.auspiciousMonths.map((m) => (
               <div class="p-2.5 rounded-xl bg-white dark:bg-[#0c1c33] border border-amber-200/60 dark:border-amber-800/60">
                 <span class="font-extrabold text-amber-800 dark:text-amber-300 block">{m.month}</span>
                 <span class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">{m.dates}</span>
@@ -476,20 +601,20 @@ const breadcrumbSchema = {
           </div>
         </div>
 
-        <!-- Card 2: Griha Pravesh -->
+        <!-- Card 2: Griha Pravesh 2027 -->
         <div class="bg-gradient-to-b from-emerald-500/5 to-transparent rounded-2xl p-5 border border-emerald-500/20 space-y-3.5">
           <div class="flex items-center gap-2.5 text-emerald-900 dark:text-emerald-200">
             <span class="text-2xl">🏡</span>
-            <h3 class="text-base font-black font-hindi">गृह प्रवेश व वास्तु पूजन</h3>
+            <h3 class="text-base font-black font-hindi">गृह प्रवेश व वास्तु पूजन 2027</h3>
           </div>
           
           <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-            {muhurat.grihaPravesh.note}
+            {muhurat2027.grihaPravesh.note}
           </p>
 
           <div class="space-y-2 pt-2 text-xs border-t border-emerald-500/20">
-            <span class="font-bold text-slate-700 dark:text-slate-300 block text-[11px]">प्रमुख श्रेष्ठ तिथियां 2026:</span>
-            {muhurat.grihaPravesh.keyDates.map((dateStr) => (
+            <span class="font-bold text-slate-700 dark:text-slate-300 block text-[11px]">प्रमुख श्रेष्ठ तिथियां 2027:</span>
+            {muhurat2027.grihaPravesh.keyDates.map((dateStr) => (
               <div class="p-2 rounded-xl bg-white dark:bg-[#0c1c33] border border-emerald-200/60 dark:border-emerald-800/60 font-bold text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-1.5">
                 <span>✓</span> {dateStr}
               </div>
@@ -497,27 +622,89 @@ const breadcrumbSchema = {
           </div>
         </div>
 
-        <!-- Card 3: Vehicle & Property Purchase -->
+        <!-- Card 3: Vehicle & Property Purchase 2027 -->
         <div class="bg-gradient-to-b from-sky-500/5 to-transparent rounded-2xl p-5 border border-sky-500/20 space-y-3.5">
           <div class="flex items-center gap-2.5 text-sky-900 dark:text-sky-200">
             <span class="text-2xl">🚗</span>
-            <h3 class="text-base font-black font-hindi">वाहन व संपत्ति क्रय</h3>
+            <h3 class="text-base font-black font-hindi">वाहन व संपत्ति क्रय 2027</h3>
           </div>
           
           <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-            {muhurat.vehicleAndProperty.note}
+            {muhurat2027.vehicleAndProperty.note}
           </p>
 
           <div class="space-y-2 pt-2 text-xs border-t border-sky-500/20">
-            <span class="font-bold text-slate-700 dark:text-slate-300 block text-[11px]">सर्वश्रेष्ठ अबूझ दिन 2026:</span>
-            {muhurat.vehicleAndProperty.keyDates.map((dateStr) => (
+            <span class="font-bold text-slate-700 dark:text-slate-300 block text-[11px]">सर्वश्रेष्ठ अबूझ दिन 2027:</span>
+            {muhurat2027.vehicleAndProperty.keyDates.map((dateStr) => (
               <div class="p-2 rounded-xl bg-white dark:bg-[#0c1c33] border border-sky-200/60 dark:border-sky-800/60 font-bold text-sky-800 dark:text-sky-300 text-xs flex items-center gap-1.5">
                 <span>✓</span> {dateStr}
               </div>
             ))}
           </div>
         </div>
+      </div>
 
+      <!-- 2026 Muhurat Grid (Hidden by default when 2027 tab active, still indexed for SEO) -->
+      <div id="muhurat-grid-2026" class="hidden grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-gradient-to-b from-amber-500/5 to-transparent rounded-2xl p-5 border border-amber-500/20 space-y-3.5">
+          <div class="flex items-center gap-2.5 text-amber-900 dark:text-amber-200">
+            <span class="text-2xl">💍</span>
+            <h3 class="text-base font-black font-hindi">विवाह शुभ मुहूर्त 2026</h3>
+          </div>
+          
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+            {muhurat2026.vivah.note}
+          </p>
+
+          <div class="space-y-2.5 pt-2 text-xs border-t border-amber-500/20">
+            {muhurat2026.vivah.auspiciousMonths.map((m) => (
+              <div class="p-2.5 rounded-xl bg-white dark:bg-[#0c1c33] border border-amber-200/60 dark:border-amber-800/60">
+                <span class="font-extrabold text-amber-800 dark:text-amber-300 block">{m.month}</span>
+                <span class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">{m.dates}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-b from-emerald-500/5 to-transparent rounded-2xl p-5 border border-emerald-500/20 space-y-3.5">
+          <div class="flex items-center gap-2.5 text-emerald-900 dark:text-emerald-200">
+            <span class="text-2xl">🏡</span>
+            <h3 class="text-base font-black font-hindi">गृह प्रवेश व वास्तु पूजन 2026</h3>
+          </div>
+          
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+            {muhurat2026.grihaPravesh.note}
+          </p>
+
+          <div class="space-y-2 pt-2 text-xs border-t border-emerald-500/20">
+            <span class="font-bold text-slate-700 dark:text-slate-300 block text-[11px]">प्रमुख श्रेष्ठ तिथियां 2026:</span>
+            {muhurat2026.grihaPravesh.keyDates.map((dateStr) => (
+              <div class="p-2 rounded-xl bg-white dark:bg-[#0c1c33] border border-emerald-200/60 dark:border-emerald-800/60 font-bold text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-1.5">
+                <span>✓</span> {dateStr}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-b from-sky-500/5 to-transparent rounded-2xl p-5 border border-sky-500/20 space-y-3.5">
+          <div class="flex items-center gap-2.5 text-sky-900 dark:text-sky-200">
+            <span class="text-2xl">🚗</span>
+            <h3 class="text-base font-black font-hindi">वाहन व संपत्ति क्रय 2026</h3>
+          </div>
+          
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+            {muhurat2026.vehicleAndProperty.note}
+          </p>
+
+          <div class="space-y-2 pt-2 text-xs border-t border-sky-500/20">
+            <span class="font-bold text-slate-700 dark:text-slate-300 block text-[11px]">सर्वश्रेष्ठ अबूझ दिन 2026:</span>
+            {muhurat2026.vehicleAndProperty.keyDates.map((dateStr) => (
+              <div class="p-2 rounded-xl bg-white dark:bg-[#0c1c33] border border-sky-200/60 dark:border-sky-800/60 font-bold text-sky-800 dark:text-sky-300 text-xs flex items-center gap-1.5">
+                <span>✓</span> {dateStr}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
     </section>
@@ -626,7 +813,7 @@ const breadcrumbSchema = {
       </div>
 
       <div class="space-y-3.5">
-        {faqs.map((faq, index) => (
+        {faqs.map((faq) => (
           <details class="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
             <summary class="font-black text-sm text-slate-900 dark:text-white flex items-center justify-between list-none">
               <span>{faq.q}</span>
@@ -646,16 +833,43 @@ const breadcrumbSchema = {
   </div>
 </Layout>
 
-<!-- Client Script: Interactive Calendar Month Switching & Day Clicking -->
+<!-- Client Script: Live IST Date Hydration, 2026 & 2027 Calendar Switching & Day Clicking -->
 <script is:inline define:vars={{ monthsData: bhaktiData.months }}>
-  let currentMonthIdx = 10; // Default: November (0-indexed: 10)
+  const MONTHS_HI = [
+    '', 'जनवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून',
+    'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'
+  ];
+
+  function getLiveISTDateStr() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    } catch {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+  }
+
+  const liveIstDate = getLiveISTDateStr();
+  const [liveYearStr, liveMonthStr] = liveIstDate.split('-');
+  const liveYear = parseInt(liveYearStr, 10);
+  const liveMonthIdx = parseInt(liveMonthStr, 10) - 1;
+
+  const availableYears = [...new Set(monthsData.map((m) => m.year || 2026))];
+  let selectedYear = availableYears.includes(liveYear) ? liveYear : availableYears[0];
+  let currentMonthIdx = liveMonthIdx;
+
+  // DOM Elements
   const monthSelect = document.getElementById('month-select');
   const monthTitle = document.getElementById('active-month-title');
+  const vikramEl = document.getElementById('active-vikram-samvat');
   const daysGrid = document.getElementById('calendar-days-grid');
+  const yearBtns = document.querySelectorAll('.cal-year-btn');
 
   // Inspector Elements
+  const inspBadge = document.getElementById('inspector-badge');
   const inspDate = document.getElementById('inspector-date-str');
   const inspTithi = document.getElementById('inspector-weekday-tithi');
+  const inspNakshatra = document.getElementById('inspector-nakshatra');
   const inspFestContainer = document.getElementById('inspector-festival-container');
   const inspFestName = document.getElementById('inspector-festival-name');
   const inspFoodRule = document.getElementById('inspector-food-rule');
@@ -663,44 +877,127 @@ const breadcrumbSchema = {
   const inspRahu = document.getElementById('inspector-rahu');
   const inspSnan = document.getElementById('inspector-snan');
 
-  function renderCalendar(monthIdx) {
+  function formatHindiDate(dateStr) {
+    const parts = dateStr.split('-');
+    return `${parseInt(parts[2], 10)} ${MONTHS_HI[parseInt(parts[1], 10)] || ''} ${parts[0]}`;
+  }
+
+  function hydrateTodayHeroPanchang() {
+    const allDays = monthsData.flatMap((m) => m.days || []);
+    const todayIdx = allDays.findIndex((d) => d.date === liveIstDate);
+    const todayObj = todayIdx !== -1 ? allDays[todayIdx] : null;
+    if (!todayObj) return;
+
+    const [y, m] = liveIstDate.split('-').map(Number);
+    const vikram = y >= 2027 && m >= 4 ? 2084 : 2083;
+
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val) el.textContent = val;
+    };
+
+    const tithiDisplay = todayObj.festival
+      ? `${todayObj.tithi} (${todayObj.festival.split('/')[0].trim()})`
+      : todayObj.tithi;
+
+    setTxt('panchang-date-banner', `${todayObj.weekday}, ${formatHindiDate(todayObj.date)} | विक्रम संवत ${vikram}`);
+    setTxt('panchang-tithi', tithiDisplay);
+    setTxt('panchang-food-advisory', todayObj.foodRule);
+    setTxt(
+      'panchang-fasting-detail',
+      todayObj.snanSignificance || 'मां नर्मदा स्मरण, प्रातः सूर्य अर्घ्य एवं सात्विक दिनचर्या का पालन करें।'
+    );
+
+    const monthEl = document.getElementById('panchang-hindu-month');
+    if (monthEl) monthEl.innerHTML = `<span>✨</span> ${todayObj.hinduMonth} मास`;
+
+    setTxt('panchang-abhijit', `${todayObj.abhijitMuhurat} (अत्यंत शुभ समय)`);
+    setTxt('panchang-rahukaal', `${todayObj.rahuKaal.split(' (')[0]} (अशुभ समय)`);
+    setTxt('panchang-brahma', todayObj.brahmaMuhurat);
+    setTxt('panchang-sunrise', todayObj.sunrise);
+    setTxt('panchang-sunset', todayObj.sunset);
+    setTxt('panchang-moonrise', todayObj.moonrise);
+    setTxt('panchang-nakshatra', todayObj.nakshatra);
+    setTxt('panchang-yoga', todayObj.yoga);
+    setTxt('panchang-karana', todayObj.karana);
+
+    // Upcoming festival banner
+    let upcomingText = 'ग्वारीघाट व भेड़ाघाट में प्रतिदिन सायं 7:00 बजे मां नर्मदा महाआरती होती है।';
+    for (let offset = 1; offset <= 10 && todayIdx + offset < allDays.length; offset++) {
+      const nextDay = allDays[todayIdx + offset];
+      if (nextDay.festival) {
+        const [, mm, dd] = nextDay.date.split('-').map(Number);
+        const label = offset === 1 ? 'कल' : `${dd} ${MONTHS_HI[mm]} को`;
+        upcomingText = `${label} ${nextDay.festival} है — ${nextDay.snanSignificance || nextDay.foodRule}`;
+        break;
+      }
+    }
+    setTxt('panchang-tomorrow-event', upcomingText);
+
+    // Sync Day Inspector Card to live today
+    selectDay(todayObj);
+  }
+
+  function populateMonthDropdown(year, activeMonthIdx) {
+    if (!monthSelect) return;
+    const yearMonths = monthsData.filter((m) => (m.year || 2026) === year);
+    monthSelect.innerHTML = '';
+    yearMonths.forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = String(m.monthIndex);
+      opt.textContent = `${m.hindiName} (${m.hinduMonth})`;
+      if (m.monthIndex === activeMonthIdx) opt.selected = true;
+      monthSelect.appendChild(opt);
+    });
+  }
+
+  function updateYearButtons(activeYear) {
+    yearBtns.forEach((btn) => {
+      const yr = parseInt(btn.getAttribute('data-cal-year') || '2026', 10);
+      if (yr === activeYear) {
+        btn.className = 'cal-year-btn px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer bg-amber-500 text-white shadow-sm';
+      } else {
+        btn.className = 'cal-year-btn px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer text-slate-700 dark:text-slate-300 hover:text-amber-600';
+      }
+    });
+  }
+
+  function renderCalendar(year, monthIdx) {
     if (!daysGrid) return;
-    const month = monthsData[monthIdx];
+    const month = monthsData.find((m) => (m.year || 2026) === year && m.monthIndex === monthIdx);
     if (!month) return;
 
     if (monthTitle) {
       monthTitle.textContent = `${month.hindiName} (${month.hinduMonth})`;
     }
+    if (vikramEl && month.vikramSamvat) {
+      vikramEl.textContent = month.vikramSamvat;
+    }
 
     daysGrid.innerHTML = '';
 
-    // In JS/Python, firstDayWeekday: 0=Mon, 6=Sun. 
-    // In our UI: Col 0=Sun, Col 1=Mon ... Col 6=Sat.
-    // Sunday offset conversion:
+    // firstDayWeekday: 0=Mon..6=Sun -> UI Col 0=Sun..6=Sat
     const sunOffset = (month.firstDayWeekday + 1) % 7;
-
-    // Blank cells before day 1
     for (let i = 0; i < sunOffset; i++) {
       const blank = document.createElement('div');
       blank.className = 'p-2 rounded-xl bg-slate-50/50 dark:bg-slate-800/20 opacity-30 pointer-events-none min-h-[56px] sm:min-h-[68px]';
       daysGrid.appendChild(blank);
     }
 
-    // Days cells
     month.days.forEach((dayObj) => {
       const cell = document.createElement('button');
       cell.type = 'button';
       cell.setAttribute('data-date', dayObj.date);
-      
-      const isToday = dayObj.date === '2026-11-23';
-      const hasFest = !!dayObj.festival;
-      const isVrat = dayObj.isVrat;
+
+      const isToday = dayObj.date === liveIstDate;
+      const hasFest = Boolean(dayObj.festival);
+      const isVrat = Boolean(dayObj.isVrat);
 
       let borderClass = 'border-slate-200/80 dark:border-slate-700/80';
       let bgClass = 'bg-white dark:bg-[#0c1c33] text-slate-800 dark:text-slate-100';
 
       if (isToday) {
-        borderClass = 'border-2 border-amber-500 shadow-md';
+        borderClass = 'border-2 border-amber-500 shadow-md ring-2 ring-amber-400/40';
         bgClass = 'bg-amber-500/15 dark:bg-amber-950/60 font-black';
       } else if (hasFest) {
         borderClass = 'border-amber-400/80 dark:border-amber-600/80';
@@ -714,7 +1011,7 @@ const breadcrumbSchema = {
 
       cell.innerHTML = `
         <div class="flex items-center justify-between w-full">
-          <span class="text-xs sm:text-sm font-black">${dayObj.day}</span>
+          <span class="text-xs sm:text-sm font-black">${dayObj.day}${isToday ? ' <span class="text-[9px] text-amber-600 dark:text-amber-300">●</span>' : ''}</span>
           ${hasFest ? '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' : isVrat ? '<span class="w-2 h-2 rounded-full bg-amber-500"></span>' : ''}
         </div>
         <div class="w-full">
@@ -735,13 +1032,15 @@ const breadcrumbSchema = {
 
   function selectDay(dayObj) {
     if (!inspDate) return;
-    
-    // Format date string
-    const dateParts = dayObj.date.split('-');
-    const formatted = `${dateParts[2]} ${getMonthNameHindi(parseInt(dateParts[1]))} ${dateParts[0]}`;
 
-    inspDate.textContent = formatted;
+    inspDate.textContent = formatHindiDate(dayObj.date);
     inspTithi.textContent = `${dayObj.weekday} | ${dayObj.tithi}`;
+    if (inspNakshatra) {
+      inspNakshatra.textContent = [dayObj.nakshatra, dayObj.yoga].filter(Boolean).join(' • ');
+    }
+    if (inspBadge) {
+      inspBadge.textContent = dayObj.date === liveIstDate ? 'आज का दिन' : 'चयनित दिन';
+    }
 
     if (dayObj.festival) {
       if (inspFestContainer) inspFestContainer.classList.remove('hidden');
@@ -753,39 +1052,94 @@ const breadcrumbSchema = {
     if (inspFoodRule) inspFoodRule.textContent = dayObj.foodRule;
     if (inspAbhijit) inspAbhijit.textContent = dayObj.abhijitMuhurat;
     if (inspRahu) inspRahu.textContent = dayObj.rahuKaal;
-    if (inspSnan) inspSnan.textContent = dayObj.snanSignificance || 'मां नर्मदा दर्शन व नमन';
+    if (inspSnan) inspSnan.textContent = dayObj.snanSignificance || 'मां नर्मदा दर्शन व ग्वारीघाट सांध्य महाआरती';
   }
 
-  function getMonthNameHindi(m) {
-    const names = ['', 'जनवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
-    return names[m] || '';
-  }
+  // Year switch click
+  yearBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextYear = parseInt(btn.getAttribute('data-cal-year') || '2026', 10);
+      if (nextYear === selectedYear) return;
+      selectedYear = nextYear;
+      currentMonthIdx = nextYear === liveYear ? liveMonthIdx : 0;
+      updateYearButtons(selectedYear);
+      populateMonthDropdown(selectedYear, currentMonthIdx);
+      renderCalendar(selectedYear, currentMonthIdx);
+    });
+  });
 
   // Month Select change event
   if (monthSelect) {
     monthSelect.addEventListener('change', (e) => {
-      currentMonthIdx = parseInt(e.target.value);
-      renderCalendar(currentMonthIdx);
+      currentMonthIdx = parseInt(e.target.value, 10);
+      renderCalendar(selectedYear, currentMonthIdx);
     });
   }
 
-  // Festival search filter
+  // Festival Year Filter & Search
+  let activeFestYear = '2027';
+  const festYearBtns = document.querySelectorAll('.fest-year-btn');
   const searchInput = document.getElementById('festival-search');
   const tableRows = document.querySelectorAll('.festival-row');
-  if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-      const term = e.target.value.toLowerCase().trim();
-      tableRows.forEach(row => {
-        const text = row.textContent?.toLowerCase() || '';
-        if (text.includes(term)) {
-          row.style.display = '';
-        } else {
-          row.style.display = 'none';
-        }
-      });
+
+  function applyFestivalFilters() {
+    const term = (searchInput?.value || '').toLowerCase().trim();
+    tableRows.forEach((row) => {
+      const rowYear = row.getAttribute('data-fest-year') || '';
+      const text = (row.textContent || '').toLowerCase();
+      const matchesYear = activeFestYear === 'all' || rowYear === activeFestYear;
+      const matchesSearch = !term || text.includes(term);
+      row.style.display = matchesYear && matchesSearch ? '' : 'none';
     });
   }
 
-  // Initial render for November 2026
-  renderCalendar(currentMonthIdx);
+  festYearBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFestYear = btn.getAttribute('data-fest-year-btn') || '2027';
+      festYearBtns.forEach((b) => {
+        if (b.getAttribute('data-fest-year-btn') === activeFestYear) {
+          b.className = 'fest-year-btn px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-500 text-white shadow-sm cursor-pointer transition-all';
+        } else {
+          b.className = 'fest-year-btn px-3.5 py-1.5 rounded-xl text-xs font-black text-slate-700 dark:text-slate-300 cursor-pointer transition-all';
+        }
+      });
+      applyFestivalFilters();
+    });
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener('input', applyFestivalFilters);
+  }
+
+  // Muhurat Year Switcher
+  const muhuratBtns = document.querySelectorAll('.muhurat-year-btn');
+  const muhuratGrid2027 = document.getElementById('muhurat-grid-2027');
+  const muhuratGrid2026 = document.getElementById('muhurat-grid-2026');
+
+  muhuratBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const yr = btn.getAttribute('data-muhurat-year-btn') || '2027';
+      muhuratBtns.forEach((b) => {
+        if (b.getAttribute('data-muhurat-year-btn') === yr) {
+          b.className = 'muhurat-year-btn px-4 py-1.5 rounded-xl text-xs font-black bg-emerald-600 text-white shadow-sm cursor-pointer transition-all';
+        } else {
+          b.className = 'muhurat-year-btn px-4 py-1.5 rounded-xl text-xs font-black text-slate-700 dark:text-slate-300 cursor-pointer transition-all';
+        }
+      });
+      if (yr === '2027') {
+        muhuratGrid2027?.classList.remove('hidden');
+        muhuratGrid2026?.classList.add('hidden');
+      } else {
+        muhuratGrid2026?.classList.remove('hidden');
+        muhuratGrid2027?.classList.add('hidden');
+      }
+    });
+  });
+
+  // Initial live IST hydration & calendar render
+  hydrateTodayHeroPanchang();
+  updateYearButtons(selectedYear);
+  populateMonthDropdown(selectedYear, currentMonthIdx);
+  renderCalendar(selectedYear, currentMonthIdx);
+  applyFestivalFilters();
 </script>

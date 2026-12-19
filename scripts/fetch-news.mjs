@@ -17,6 +17,7 @@ import { dirname, join } from 'path';
 import { fetchMarketsData } from './fetch-markets.mjs';
 import { extractRssImage, enrichArticlesWithSourceImages } from './image-extractor.mjs';
 import { selectTopStories } from '../src/utils/story-ranking.mjs';
+import { updateBhaktiData } from './generate-bhakti.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -372,6 +373,7 @@ function generateSitemaps(articles) {
     { loc: `${baseUrl}/gwarighat-aarti/`, priority: '0.9', changefreq: 'weekly', lastmod: nowIso },
     { loc: `${baseUrl}/helplines/`, priority: '0.9', changefreq: 'weekly', lastmod: nowIso },
     { loc: `${baseUrl}/rashifal/`, priority: '0.9', changefreq: 'daily', lastmod: nowIso },
+    { loc: `${baseUrl}/bhakti/`, priority: '0.9', changefreq: 'daily', lastmod: nowIso },
     { loc: `${baseUrl}/mandi-bhav/`, priority: '0.9', changefreq: 'daily', lastmod: nowIso },
     { loc: `${baseUrl}/business-markets/`, priority: '0.9', changefreq: 'daily', lastmod: nowIso },
     { loc: `${baseUrl}/about/`, priority: '0.7', changefreq: 'monthly', lastmod: '2026-11-14T00:00:00.000Z' },
@@ -532,6 +534,13 @@ async function fetchAndNormalizeNews() {
 
   // Generate sitemaps
   generateSitemaps(combinedAll);
+
+  // Refresh daily Bhakti / Panchang snapshot for current IST date
+  try {
+    updateBhaktiData();
+  } catch (err) {
+    console.warn(`⚠️ Bhakti Panchang refresh warning: ${err.message}`);
+  }
 }
 
 fetchAndNormalizeNews().catch(err => {
